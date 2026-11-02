@@ -547,8 +547,9 @@ pub struct FormulaChange {
     pub difference: FormulaDifference,
 }
 
-/// Reserved for RFC-022 (style/format diffs).  Always `None` — calamine 0.36
-/// does not expose a cell-style API. There is no option that turns format comparison
+/// Reserved for RFC-022 (style/format diffs).  Always `None`: format comparison is
+/// not built, and that is this crate's decision, not a limit of the library that reads
+/// the workbook. There is no option that turns format comparison
 /// on: it returns with RFC-022, as an added option (additive), together with the fields
 /// this struct will gain.
 #[derive(Clone, PartialEq, Eq, Debug)]

@@ -1,6 +1,6 @@
 [package]
 name = "sheets-diff"
-version = "3.6.0"
+version = "3.6.1"
 edition = "2024"
 rust-version = "1.88.0"
 
@@ -46,7 +46,7 @@ required-features = ["cli"]
 
 [dependencies]
 # RFC-026: pin to 0.36 — API grounding for Data enum, ExcelDateTime, XlsxError::Password
-calamine = "0.36"
+calamine = "0.38"
 serde     = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
 chrono    = { version = "0.4", optional = true }
@@ -64,7 +64,7 @@ criterion = { version = "0.8", features = ["html_reports"] }
 # This does NOT introduce a second calamine. v1.2.0's manifest pins
 # `calamine = "0"` with no minor constraint, and a dependency's own committed
 # lockfile does not constrain a consuming workspace, so Cargo unifies v1.2 and
-# v2 onto the single `calamine 0.36.1` already here -- confirmed with
+# v2 onto the single `calamine 0.38.0` already here -- confirmed with
 # `cargo tree -i calamine`. Both sides of the comparison therefore run on the
 # literal same parser, which removes the largest confound the benchmark would
 # otherwise have had. Do not pin calamine down for this dependency: doing so
@@ -72,18 +72,20 @@ criterion = { version = "0.8", features = ["html_reports"] }
 #
 # `cargo deny` consequently reports nothing about calamine because there is
 # nothing to report -- not because `multiple-versions-include-dev` defaults to
-# false. That default is real and is what covers the pre-existing zip 7.2/8.6
-# dev-only split (see deny.toml's comment); it is unrelated to this.
+# false (see deny.toml's comment on what that default covers today).
 sheets-diff-v1_2 = { package = "sheets-diff", version = "=1.2.0" }
 # Test-only: patches a generated xlsx's internal XML (e.g. workbookPr
 # date1904, a raw t="d" cell) to reach calamine code paths rust_xlsxwriter's
 # public API cannot produce (RFC-035 Handoff 05, D-01/D-02 reachability).
-# Version and feature set matched exactly to calamine's own `zip` dependency
-# (version = "8.6", features = ["deflate"], default-features = false) so
-# this reuses the already-resolved 8.6.0 with no new transitive deps —
+# Version and feature set matched to the `zip` calamine resolves
+# (version = "9", features = ["deflate"], default-features = false) so
+# this reuses the already-resolved 9.2.2 with no new transitive deps —
 # `zip`'s default features pull in ppmd/lzma/bzip2/aes codecs this crate
 # does not use and one of which (ppmd-rust) fails the license allowlist.
-zip = { version = "8.6", features = ["deflate"], default-features = false }
+# This is a guard on calamine's feature selection, not a dependency we call:
+# `src/` never uses `zip::`. It stays so that, if calamine's features drift,
+# the codecs return and the license gate fails instead of passing silently.
+zip = { version = "9", features = ["deflate"], default-features = false }
 
 [[bench]]
 name = "workbook_diff"

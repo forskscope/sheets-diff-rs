@@ -181,7 +181,12 @@ fn patch_xlsx_xml(
 
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).unwrap();
-        let name = entry.name().to_string();
+        // zip 9 returns a `Result` here (an entry name can be malformed). This helper returns bytes, so there is nowhere to
+        // propagate it: fail loudly, naming the entry, rather than patch a workbook with a name we could not read.
+        let name = entry
+            .name()
+            .unwrap_or_else(|e| panic!("entry {i} of the archive has an unreadable name: {e}"))
+            .to_string();
         let mut contents = Vec::new();
         std::io::Read::read_to_end(&mut entry, &mut contents).unwrap();
 

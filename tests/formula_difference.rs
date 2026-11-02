@@ -3,6 +3,8 @@
 //! The annotation says why a formula's two texts differ. It never suppresses: every test that asserts an
 //! annotation also asserts the count of changes reported, because the count is what shows nothing was hidden.
 
+mod support;
+
 use rust_xlsxwriter::{Formula, Workbook};
 use sheets_diff::options::AlignmentMode;
 use sheets_diff::{
@@ -43,10 +45,28 @@ fn workbook(rows: &[Row<'_>], names: &[&str]) -> Vec<u8> {
             }
         }
     }
-    for n in names {
-        wb.define_name(*n, "=Sheet1!$A$1").unwrap();
+    // Names are written under a harmless placeholder and renamed in the workbook XML. `rust_xlsxwriter` 0.102 refuses a
+    // name shaped like a cell reference ("Name cannot be an Excel cell reference"), and 0.95 accepted it. The property
+    // under test is that the FILE holds such a name, so this must not depend on what the writer allows.
+    for (i, _) in names.iter().enumerate() {
+        wb.define_name(format!("Placeholder{i}x"), "=Sheet1!$A$1")
+            .unwrap();
     }
-    wb.save_to_buffer().unwrap()
+    let bytes = wb.save_to_buffer().unwrap();
+    if names.is_empty() {
+        return bytes;
+    }
+    support::patch_xlsx_xml(&bytes, "xl/workbook.xml", |mut xml| {
+        for (i, n) in names.iter().enumerate() {
+            let from = format!("name=\"Placeholder{i}x\"");
+            assert!(
+                xml.contains(&from),
+                "placeholder name {i} not found in workbook.xml"
+            );
+            xml = xml.replace(&from, &format!("name=\"{n}\""));
+        }
+        xml
+    })
 }
 
 fn keyed() -> DiffOptions {

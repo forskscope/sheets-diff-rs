@@ -83,7 +83,7 @@ mitigation doesn't cover."
 ### The zip container
 
 `.xlsx` is a ZIP archive. **Mitigation:** parsing goes through `calamine`
-→ `zip` 8.6.0, `calamine`'s own pinned, `deny.toml`-gated dependency (not
+→ `zip` 9.2.2, `calamine`'s own pinned, `deny.toml`-gated dependency (not
 this crate's own zip handling — `sheets-diff` never manipulates ZIP
 structure directly). `max_input_bytes` (500 MiB default, `Limits::hardened()`
 50 MiB) bounds the compressed input size *before* any byte is read
@@ -98,8 +98,8 @@ corpus is not exhaustive.
 ### XML parsing
 
 `calamine` parses `xl/workbook.xml`, `xl/worksheets/sheetN.xml`, shared
-strings, and styles via `quick-xml`. **Mitigation:** `calamine` 0.36
-resolves `quick-xml` to 0.41.0, which fixes both `RUSTSEC-2026-0194`
+strings, and styles via `quick-xml`. **Mitigation:** `calamine` 0.38
+resolves `quick-xml` to 0.42.0, which fixes both `RUSTSEC-2026-0194`
 (quadratic runtime on duplicate-attribute checking) and `RUSTSEC-2026-0195`
 (unbounded namespace-declaration allocation) — the two advisories that
 caused this crate to be disabled in the first place. **Residual risk:**
@@ -597,6 +597,20 @@ tree, per RFC-035 §5.7:
    this project does for speaking up — a consumer who doesn't hear about a
    fix stays disabled longer than necessary; one who doesn't hear about a
    new advisory stays exposed.
+
+### Advisories assessed and found unreachable
+
+**`RUSTSEC-2026-0367`, `-0368`, `-0369` and `-0429`** (all four against `zip`, assessed 2026-11-03, cleared by the
+3.6.1 bump to `zip` 9). They concern `ZipArchive::extract` and `ZipStreamReader::extract`, which write archive entries
+to a filesystem: preserved SUID/SGID bits, symlinks whose targets escape the destination, Unix permissions applied
+through symlinks, and a process abort on a symlink entry with a large declared size.
+
+**Not reachable through this crate, and checked rather than assumed:** `src/` contains no occurrence of `.extract(`,
+`extract_to`, `ZipArchive`, `ZipStreamReader` or `zip::`. This crate never writes an archive entry anywhere; `calamine`
+reads entries into memory from bytes the caller holds, and nothing in that path extracts to a filesystem. The `zip`
+dependency in `Cargo.toml` is a guard on `calamine`'s feature selection and is never called. The bump was still
+required, because RFC-035 §5.7 asks for a bump, an upstream fix or a documented exception and never silence. A future
+reader who meets these ids should not need to redo this assessment; if `src/` ever gains an extraction path, they must.
 
 ### Why this policy exists
 

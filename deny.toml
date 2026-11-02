@@ -105,18 +105,16 @@ ignore = false
 # deserves an answer, not a note nobody reads. RFC-035 §5.5 ("deny
 # duplicate versions where practical").
 #
-# Coverage caveat, so a reader doesn't assume this is exhaustive: cargo-deny's
-# `multiple-versions-include-dev` defaults to false, so a duplicate reachable
-# only through a dev-dependency path is not reported. As of this writing the
-# tree has exactly such a case -- `zip` 7.2.0 (dev-only, via
-# `rust_xlsxwriter`) alongside `zip` 8.6.0 (via `calamine`) -- and it is
-# silent here. This is deliberate, not an oversight: `rust_xlsxwriter` pins
-# 7.2, `calamine` pins 8.6, we control neither, and a duplicate that ships in
-# no artefact a consumer receives is a hygiene signal, not a security one --
-# unlike an advisory, which stays denied regardless of dev/normal status.
-# Enabling `multiple-versions-include-dev` would fail permanently on this
-# unfixable split, and the only way back to green would be a skip entry,
-# which is the "allowlist to fit" pattern this file exists to avoid.
+# The tree holds one version of every crate, `zip` included, so this check
+# currently has nothing to excuse. That was not always so: until 3.6.1 a
+# dev-only `zip` (via `rust_xlsxwriter`) sat beside the one `calamine` uses,
+# and cargo-deny's `multiple-versions-include-dev`, which defaults to false,
+# kept that split silent. When it went away this was checked rather than
+# assumed: with `multiple-versions-include-dev = true` this file still
+# passes, so the default is hiding nothing. If a dev-only duplicate ever
+# appears and the default is what keeps it quiet, say so here again with the
+# reason. Do not "fix" it with a skip entry: that is the "allowlist to fit"
+# pattern this file exists to avoid.
 multiple-versions = "deny"
 wildcards = "allow"
 highlight = "all"

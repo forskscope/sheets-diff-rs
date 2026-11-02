@@ -2,6 +2,41 @@
 
 ## [Unreleased]
 
+## [3.6.1] - 2026-11-03
+
+**Your `cargo audit` or `cargo deny` gate goes green, and nothing was exploitable through this crate.** Four RustSec
+advisories, `RUSTSEC-2026-0367`, `RUSTSEC-2026-0368`, `RUSTSEC-2026-0369` and `RUSTSEC-2026-0429`, match `zip` 8.6.0,
+which this crate's own dependency tree contained, and all four say to upgrade to `zip` 9. If your gate has been red on
+3.6.0 and earlier, that is why, and a fail-closed gate firing on them was the right behaviour. **They are not reachable
+through this crate.** Every one of them concerns `ZipArchive::extract` or `ZipStreamReader::extract`, which write
+archive entries to a filesystem. `sheets-diff` never extracts anything: it reads entries into memory from bytes you hand
+it, and `src/` contains no use of either. This is a dependency update, not a fix for a vulnerability in `sheets-diff`.
+No behaviour of the crate changes.
+
+**What moves in your lockfile.** `zip` goes to 9 (a single copy now, where there were two), `calamine` to 0.38, and
+`quick-xml` to 0.42 on the transitive edge. If you pin or audit any of the three, expect to see all of them change.
+`calamine` 0.38 also carries a fix for a Compound File Binary header problem that we contributed upstream; this is the
+first release of ours that uses it.
+
+**Why this is a patch.** The public API is unchanged, with nothing added, removed or re-signed, and no reported change,
+value or count differs from 3.6.0: the fixture corpus, the goldens and the full suite behave identically on the new
+dependencies, and both fuzz corpora replay clean.
+
+### Changed
+
+- **Dependencies:** `calamine` 0.36 → 0.38, the `zip` guard 8.6 → 9, and the dev-only `rust_xlsxwriter` 0.95 → 0.102,
+  which is what removes the second `zip` from the tree. The advisory assessment is recorded in
+  `docs/src/maintainers/threat-model.md` so it does not have to be redone.
+
+### Documentation
+
+- **`deny.toml`'s duplicate-version note is rewritten to describe the tree as it is**: there is one `zip` and no
+  duplicate of any crate, so the `multiple-versions-include-dev` caveat that excused a dev-only `zip` no longer
+  describes anything. It was checked, not assumed: with that setting on, the bans check still passes.
+- **`docs/src/non-goals.md` was updated where a claim about what `calamine` exposes named the old version, and one of
+  those claims no longer held.** The `zip` guard comment in `Cargo.toml` now says it is a guard on `calamine`'s feature
+  selection and not a dependency this crate calls.
+
 ## [3.6.0] - 2026-10-07
 
 **Nothing to re-check: no reported change, value or count differs from 3.5.0.** This release only adds information beside what was

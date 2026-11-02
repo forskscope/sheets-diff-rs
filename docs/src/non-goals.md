@@ -56,7 +56,7 @@ no live case today.
 - **`CellNumberFormat` is always `None`.** `calamine::formats` is a private
   module — number-format capture has no data to read.
 - **Charts, images, comments, data validation, and conditional formatting
-  are not comparable at all.** Not exposed by calamine 0.36's public API —
+  are not comparable at all.** Not exposed by calamine 0.38's public API —
   there is no data to compare, upstream or otherwise.
 
 ### Deliberate deferral
@@ -70,18 +70,18 @@ no live case today.
   rather than a derive — which is a materially larger commitment. If you need
   it, say so; the decision was made on one data point and would be revisited on
   a second.
-- **`FormatChange` is reserved and permanently empty** (RFC-022) — no cell-
-  style comparison exists. Partly forced (calamine 0.36 does not expose a
-  cell-style API either, so this is upstream *and* deferred at once), but
-  recorded here because the *decision* not to build partial style support
-  around what little calamine exposes was this project's, not calamine's.
+- **`FormatChange` is reserved and empty** (RFC-022) — no cell-
+  style comparison exists. This is a deferral and no longer an upstream limit:
+  calamine 0.38 has a cell-style accessor (`Xlsx::worksheet_style`), which
+  earlier releases did not. The *decision* not to build partial style support
+  is this project's, not calamine's.
 - **`WorkbookChange` is reserved and permanently empty** (RFC-021).
   Defined-name and sheet-visibility differences are real and are surfaced
   — but only as `Diagnostic` entries, never as structured, matchable
   `WorkbookChange` values. `compare_workbook_metadata` always runs
   unconditionally; there is no mode to disable it.
 - **Hyperlinks, merged regions, tables, and pivot tables are not compared,
-  despite calamine 0.36 exposing the data for all four**
+  despite calamine 0.38 exposing the data for all four**
   (`Xlsx::hyperlinks_by_sheet_name`, `Xlsx::merged_regions`,
   `Xlsx::table_by_name`, `Xlsx::pivot_tables`). This crate simply does not
   call those APIs yet — a different cause from the charts/images/comments
