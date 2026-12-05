@@ -1,9 +1,9 @@
 # Handoff 01 — Take calamine 0.39
 
 **Unit:** release-3.7.0 01. **Added 2026-12-05.** **Scoped by:** the architect.
-**Semver: minor (3.7.0), proposed. The owner's authorization is pending:** do everything below
-except stamping the version and the changelog heading until it's given. **The cut (commit of the
-release files, tag, push, publish) is the owner's.**
+**Semver: minor (3.7.0), authorized by the owner 2026-12-06.** Stamp `version = "3.7.0"` and the
+changelog heading `[3.7.0]` in the working tree. **The cut (commit of the release files, tag, push,
+publish) is the owner's.**
 **Asked for by:** ForskScope, whose `cargo audit` gate is red on this advisory (its F252).
 
 ## Why
@@ -79,9 +79,12 @@ four new crates. **The `RUSTSEC-2026-0317` exemption** stays unless the bump cha
 conditions; say whether it did.
 
 **6. The threat model:** record `RUSTSEC-2026-0628`, what it concerns, and the reachability finding,
-next to 3.6.1's `zip` record.
+next to 3.6.1's `zip` record. **One path to check by name:** the `.xlsx` reader enters calamine's OLE
+container code (`cfb`) to detect an encrypted workbook (ForskScope's F138 path). Say whether the
+advisory's defects are in that code, as far as its text and calamine's 0.39 diff show; if you can't
+tell, say that.
 
-**7. The changelog under `[Unreleased]`**, stamped `[3.7.0]` only after the owner authorizes. **The
+**7. The changelog,** under `[3.7.0]` (authorized; dated on the day of the cut, which is the owner's). **The
 note carries all of this, plainly:**
 - your audit gate goes green; name the advisory id;
 - **what we can and can't say about reachability** (§Why), without calling it a fix of a
