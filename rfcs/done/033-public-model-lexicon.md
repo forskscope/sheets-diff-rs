@@ -103,7 +103,23 @@ The single normalization boundary from calamine's `Data` enum to the public
 | `DateTime(dt)` | `DateTime(CellDateTime { serial: dt.as_f64(), is_1904, kind, iso, has_serial: true })` — `kind` is `Time` if `dt.is_duration()`, else `DateTime` if `dt.is_datetime()`, else `Date`; `iso` synthesized only when the `chrono` feature is enabled |
 | `DateTimeIso(s)` | `DateTime(CellDateTime { serial: 0.0, is_1904, kind: DateTime, iso: Some(s), has_serial: false })` — `serial` is a placeholder, never a real Excel serial (RFC-019 / D-01) |
 | `DurationIso(s)` | `Duration(CellDuration { serial: 0.0, iso: Some(s) })` |
-| `Error(e)` | `Error(CellError::<matching variant>)`, 1-to-1 with `calamine::CellErrorType` |
+| `Error(e)` | `Error(CellError::<matching variant>)`, one variant per `calamine::CellErrorType` kind (table below) |
+
+| `calamine::CellErrorType` | → `CellError` | Displayed |
+|---|---|---|
+| `Div0`, `NA`, `Name`, `Null`, `Num`, `Ref`, `Value` | the same name | `#DIV/0!`, `#N/A`, `#NAME?`, `#NULL!`, `#NUM!`, `#REF!`, `#VALUE!` |
+| `GettingData` (read from `#GETTING_DATA` or `#DATA!`) | `GettingData` | `#GETTING_DATA` |
+| `Spill`, `Calc`, `Blocked`, `Unknown`, `Field`, `Connect`, `Busy`, `Python` (calamine 0.39) | the same name | `#SPILL!`, `#CALC!`, `#BLOCKED!`, `#UNKNOWN!`, `#FIELD!`, `#CONNECT!`, `#BUSY!`, `#PYTHON!` |
+| `Other(s)`: an error value calamine doesn't recognize, as it appears in the file | `Other(s)`, unchanged | `s`, unchanged |
+| a kind a later calamine adds (the enum is `#[non_exhaustive]`) | `Other(e.to_string())`, until it gets its own variant | calamine's text for it |
+
+> **Amended 2026-12-06, for release 3.7.0 (calamine 0.39, `RUSTSEC-2026-0628`).** calamine 0.39
+> adds eight error kinds and `Other(String)`, and an `.xlsx` error value it doesn't recognize no
+> longer fails the sheet. Each new kind gets its own variant, as `model.rs`'s rule requires; a
+> variant is never a fallback for a known kind. `Other` is now reachable, so its text is defined
+> here: it holds the value exactly as calamine read it (`#WEIRD!`), and it displays unchanged.
+> Before this amendment `Other` couldn't occur, and its display prefixed a `#` that the value
+> would already carry.
 
 `is_1904` is the workbook-level date epoch flag (`Xlsx::has_1904_epoch()`),
 read once per workbook and threaded into every cell (RFC-019 / D-02) — it
@@ -142,9 +158,11 @@ opt-in (§4, RFC-019).
   distinguishable (added for D-01, RFC-035 Handoff 05).
 - `DateTimeKind { DateTime, Date, Time }`.
 - `CellDuration { serial: f64, iso: Option<String> }`.
-- `CellError { Div0, NA, Name, Null, Num, Ref, Value, GettingData, Other(String) }`
-  — 1-to-1 with `calamine::CellErrorType`; `Other` is forward-compatibility
-  headroom, not currently constructed by any code path.
+- `CellError { Div0, NA, Name, Null, Num, Ref, Value, GettingData, Spill, Calc,
+  Blocked, Unknown, Field, Connect, Busy, Python, Other(String) }` — one variant
+  per `calamine::CellErrorType` kind (§1); `Other` holds an unrecognized error
+  value as it appears in the file, or a kind calamine adds before this crate
+  does (amended for 3.7.0).
 - `display_string()` (also aliased `display_default()`, RFC-020) — a
   human-readable rendering, never used as an equality key.
 
@@ -337,7 +355,7 @@ documented in `model.rs` / `objects.rs` and pinned by a documentation guard in
 | `DiffStage::Open`, `::Normalize`, `::Aggregate` | pipeline vocabulary | *cannot occur*; no diagnostic is attributed to these stages |
 | `DisplaySource::ReaderProvided`, `::ApplicationProvided` | **caller vocabulary** | reachable: `CellDisplay::new` is public with a public `source`; the crate itself only ever sets `SheetsDiffDefault` |
 | `ObjectCompareMode::CompareAvailable` | honest reservation | selectable; behaves as `WarnIfPresent` |
-| `CellError::Other(String)` | forward-compatible catch-all | *cannot occur*: calamine's error conversion is an exhaustive match over eight kinds |
+| `CellError::Other(String)` | forward-compatible catch-all | **reachable since 3.7.0:** an `.xlsx` error value calamine 0.39 doesn't recognize reads as `Other` instead of failing the sheet (§1). Before 3.7.0 it couldn't occur |
 | `CellValue::Integer`, `::Duration` | unreachable through `.xlsx` | *do* have construction sites (`normalize.rs`, from `Data::Int` / `Data::DurationIso`) on input paths the `.xlsx` reader never takes — RFC-037 §3.4 listed them as having none |
 | `CellValue::Unsupported` | forward-compatible catch-all | no construction site anywhere |
 
