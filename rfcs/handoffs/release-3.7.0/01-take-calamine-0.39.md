@@ -120,3 +120,56 @@ note carries all of this, plainly:**
 **ForskScope's channel:** `.git-exclude/review-request/227-sheets-diff-calamine-039.md` in ForskScope,
 evidence beside it in `227-evidence/`. **First line: whether any golden moved.** Quote the release note
 in full.
+
+## Round 2 (2026-12-06, after reply 227 and review 292)
+
+**Kept as delivered:** the bump, `rust-version = "1.89.0"`, the eight variants, the wildcard arm,
+the f133 fixture and its falsification, and `CellLimitExceeded` in `MalformedSheet`. **RFC-033's
+error table is amended** (`3d3000e`): read §1 before item 1.
+
+1. **`Other` displays its text unchanged.**
+   - `Display` writes `s`, not `#{s}`.
+   - The doc comment says it holds the error value exactly as calamine read it, `#` included.
+   - **Tests:**
+     - a unit test for the display;
+     - **a fixture test:** a cell patched to `t="e"` with `#WEIRD!` reads as
+       `CellError::Other("#WEIRD!")` and displays `#WEIRD!`.
+   - **`tests/diagnostic_codes.rs`:** `Other` leaves the "unreachable shapes" guard. Name the
+     test and its doc for the three shapes that remain.
+   - **Search `src/`, `docs/` and `tests/`** for any other place that says `Other` can't occur,
+     and fix each one.
+2. **`RUSTSEC-2026-0543` (chrono, unmaintained): a documented temporary exception**, per RFC-035
+   §5.7.
+   - **`deny.toml`:** an `ignore` entry whose reason says:
+     - informational, unmaintained, no patched version;
+     - only the optional `chrono` feature (and `cli`, which enables it) pulls it, with
+       `calamine/chrono`;
+     - **expires 2027-03-06.**
+   - **The threat model:** the assessment and the expiry. **Name what this crate calls in
+     `chrono`, and on what input** (a serial read from the file, or a string?).
+   - **No replacement of `chrono` in this unit.**
+3. **The release note:**
+   - **The newly-opening sheets.** Under 3.6.1, a sheet holding `#SPILL!` (or `#GETTING_DATA`,
+     `#DATA!`, or any value calamine didn't know) was refused: `ReadSheet`, `MalformedSheet`.
+     Now it reads, and an unknown value reads as `CellError::Other`. **Prove it once:** run the
+     new `#SPILL!` fixture test against 3.6.1, in a scratch `git worktree` of the clone at
+     `e2d9d07`, and quote the error.
+   - **Add:** the chrono exception, and its expiry, in one sentence.
+   - **Add to *Changed*:** `Other`'s display (it can now occur, and shows the file's text).
+   - **Say each thing once.** Lead paragraphs carry what a consumer must act on or will notice.
+     *Added* and *Changed* carry the API and the lockfile. Don't repeat one in the other.
+4. **f133:**
+   - The refusal test asserts exactly `ReadSheet { kind: MalformedSheet, .. }`.
+   - `FIXTURE`'s doc comment no longer says the file "still opens".
+5. **The threat model:**
+   - "ForskScope's F138 path" becomes "the encrypted-workbook check, on every open".
+   - "Not reachable … checked rather than assumed" becomes "not called by this crate's code (a
+     search of `src/`)".
+
+**Checks:**
+- **All of round 1's** again. **`cargo deny check` must now pass in all four parts.**
+- The totals against 3.6.1: name every new test.
+- **In the reply,** correct the lockfile account (review 292 §4).
+
+**Reply:** `.git-exclude/review-request/227b-sheets-diff-calamine-039.md` in ForskScope. **Quote
+the release note in full.** Still nothing committed, tagged, pushed or published here.
