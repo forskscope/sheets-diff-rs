@@ -173,3 +173,19 @@ error table is amended** (`3d3000e`): read §1 before item 1.
 
 **Reply:** `.git-exclude/review-request/227b-sheets-diff-calamine-039.md` in ForskScope. **Quote
 the release note in full.** Still nothing committed, tagged, pushed or published here.
+
+## Closed (2026-12-06)
+
+Round 2 accepted. The architect reworded the release note's chrono sentence for consumers, and
+removed ForskScope's internal names from the tracked files. **The working tree is the 3.7.0
+release candidate.**
+
+**The cut is the owner's:**
+1. date the `[3.7.0]` heading;
+2. commit;
+3. push, and see CI green;
+4. tag `3.7.0`, and see the `package` job green;
+5. `cargo publish`;
+6. the GitHub release, as for 3.6.1.
+
+**Follow-up, not scheduled:** the `RUSTSEC-2026-0543` exception expires 2027-03-06.
