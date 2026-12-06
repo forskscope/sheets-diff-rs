@@ -103,6 +103,19 @@ fn normalize_cell_error(e: &CellErrorType) -> CellError {
         CellErrorType::Ref => CellError::Ref,
         CellErrorType::Value => CellError::Value,
         CellErrorType::GettingData => CellError::GettingData,
+        CellErrorType::Spill => CellError::Spill,
+        CellErrorType::Calc => CellError::Calc,
+        CellErrorType::Blocked => CellError::Blocked,
+        CellErrorType::Unknown => CellError::Unknown,
+        CellErrorType::Field => CellError::Field,
+        CellErrorType::Connect => CellError::Connect,
+        CellErrorType::Busy => CellError::Busy,
+        CellErrorType::Python => CellError::Python,
+        CellErrorType::Other(s) => CellError::Other(s.clone()),
+        // A future calamine kind, added before this crate gives it its own
+        // variant: `CellErrorType` is `#[non_exhaustive]`, so this arm is
+        // required, not defensive overreach.
+        _ => CellError::Other(e.to_string()),
     }
 }
 

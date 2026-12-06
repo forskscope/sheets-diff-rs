@@ -98,7 +98,7 @@ corpus is not exhaustive.
 ### XML parsing
 
 `calamine` parses `xl/workbook.xml`, `xl/worksheets/sheetN.xml`, shared
-strings, and styles via `quick-xml`. **Mitigation:** `calamine` 0.38
+strings, and styles via `quick-xml`. **Mitigation:** `calamine` 0.39
 resolves `quick-xml` to 0.42.0, which fixes both `RUSTSEC-2026-0194`
 (quadratic runtime on duplicate-attribute checking) and `RUSTSEC-2026-0195`
 (unbounded namespace-declaration allocation) — the two advisories that
@@ -611,6 +611,49 @@ reads entries into memory from bytes the caller holds, and nothing in that path 
 dependency in `Cargo.toml` is a guard on `calamine`'s feature selection and is never called. The bump was still
 required, because RFC-035 §5.7 asks for a bump, an upstream fix or a documented exception and never silence. A future
 reader who meets these ids should not need to redo this assessment; if `src/` ever gains an extraction path, they must.
+
+**`RUSTSEC-2026-0628`** (against `calamine`, issued 2026-11-24, CVSS 7.5, availability only; cleared by the 3.7.0
+bump to `calamine` 0.39.0). Calamine before 0.39.0 can be made to panic or exhaust memory by crafted `.xls`, `.xlsb`
+and `.ods` files; the advisory's own text names the defects as being in the BIFF, XLSB and ODS record parsers.
+
+**Not called by this crate's code (a search of `src/`):** it contains no occurrence of `Xls::new`,
+`Xlsb::new`, `Ods::new` or `open_workbook_auto` — it opens workbooks only through `calamine::Xlsx` (`src/open.rs`),
+so the BIFF/XLSB/ODS record parsers the advisory names are never called. (One `#[cfg(test)]`-only helper in
+`src/formula_refs/tests.rs` calls `open_workbook_auto` against this crate's own generated fixtures, to replay
+formulas for an unrelated test; it never compiles into the shipped library or binary and never sees untrusted
+input, so it does not change this.)
+
+One path through `Xlsx::new` itself is worth naming rather than skipping past: `check_for_password_protected`
+(the encrypted-workbook check, on every open) opens the input as an OLE compound file via the external `cfb`
+crate — new to calamine's dependency tree in 0.39.0, replacing an in-tree module of the same name 0.38.0 carried —
+to look for an `EncryptedPackage` stream. **As far as the advisory's text and calamine's 0.39 diff show, this is not
+where its defects are:** the advisory names the BIFF/XLSB/ODS *record* parsers, and `check_for_password_protected`
+calls only `cfb`'s container-level `CompoundFile::open`/`.exists`, never a record parse. `src/xls.rs` (the BIFF
+reader this crate never calls) uses the same external `cfb` crate for its own OLE navigation, so the crate is
+shared infrastructure between a path this project does reach and one it doesn't — but sharing a dependency is not
+sharing a defect, and nothing in the advisory's text or calamine's changelog names `cfb` itself. Whether `cfb`'s own
+`CompoundFile::open` has a defect of its own is a question about `cfb`, which this project does not audit any more
+than it audits calamine; **if that turns out to matter, it is not something this assessment can tell**, and it is
+recorded here as a gap rather than papered over.
+
+### Advisories accepted with a documented exception
+
+**`RUSTSEC-2026-0543`** (against `chrono`, "chrono is unmaintained"; 3.6.1's CI was green on
+2026-11-02, so this is new since then). Informational, not a vulnerability — RustSec lists no
+patched version to move to. **What this crate calls in `chrono`, and on what input:**
+`normalize_cell_value` (`src/normalize.rs`), under the optional `chrono` feature only, calls
+`chrono::Duration::num_seconds` and `chrono::NaiveDateTime::format` on the value calamine's
+`ExcelDateTime::as_duration`/`as_datetime` already computed — **a date/time serial read from the
+file, never a string.** Reachability is otherwise the same as everywhere else in this crate:
+`chrono` and `cli` (which enables it) are both optional, neither is a default feature, and
+nothing downstream of calamine's own conversion sees raw bytes.
+
+**Response: a documented, temporary exception** (RFC-035 §5.7), not a bump (none exists) and not
+a replacement — swapping `chrono` for an alternative is its own design decision, out of scope for
+a dependency-advisory unit. `deny.toml`'s `[advisories.ignore]` carries it, with a date:
+**expires 2027-03-06.** As that file's own comment says, nothing in `deny.toml` or in CI enforces
+that date yet; it is where a reader (or a future CI check, if one is added) finds when this is
+due for re-assessment, not a claim that anything currently stops it from going stale.
 
 ### Why this policy exists
 

@@ -51,6 +51,70 @@ fn error_ref_maps_correctly() {
     assert!(matches!(v, CellValue::Error(CellError::Ref)));
 }
 
+// calamine 0.39's new `CellErrorType` kinds (RFC-033 §1 mapping table) -----
+
+#[test]
+fn error_spill_maps_correctly() {
+    let v = normalize_cell_value(&Data::Error(CellErrorType::Spill), false);
+    assert!(matches!(v, CellValue::Error(CellError::Spill)));
+}
+
+#[test]
+fn error_calc_maps_correctly() {
+    let v = normalize_cell_value(&Data::Error(CellErrorType::Calc), false);
+    assert!(matches!(v, CellValue::Error(CellError::Calc)));
+}
+
+#[test]
+fn error_blocked_maps_correctly() {
+    let v = normalize_cell_value(&Data::Error(CellErrorType::Blocked), false);
+    assert!(matches!(v, CellValue::Error(CellError::Blocked)));
+}
+
+#[test]
+fn error_unknown_maps_correctly() {
+    let v = normalize_cell_value(&Data::Error(CellErrorType::Unknown), false);
+    assert!(matches!(v, CellValue::Error(CellError::Unknown)));
+}
+
+#[test]
+fn error_field_maps_correctly() {
+    let v = normalize_cell_value(&Data::Error(CellErrorType::Field), false);
+    assert!(matches!(v, CellValue::Error(CellError::Field)));
+}
+
+#[test]
+fn error_connect_maps_correctly() {
+    let v = normalize_cell_value(&Data::Error(CellErrorType::Connect), false);
+    assert!(matches!(v, CellValue::Error(CellError::Connect)));
+}
+
+#[test]
+fn error_busy_maps_correctly() {
+    let v = normalize_cell_value(&Data::Error(CellErrorType::Busy), false);
+    assert!(matches!(v, CellValue::Error(CellError::Busy)));
+}
+
+#[test]
+fn error_python_maps_correctly() {
+    let v = normalize_cell_value(&Data::Error(CellErrorType::Python), false);
+    assert!(matches!(v, CellValue::Error(CellError::Python)));
+}
+
+#[test]
+fn error_other_maps_correctly() {
+    let v = normalize_cell_value(&Data::Error(CellErrorType::Other("#WEIRD!".into())), false);
+    assert!(matches!(v, CellValue::Error(CellError::Other(s)) if s == "#WEIRD!"));
+}
+
+/// RFC-033 §1 (amended for 3.7.0): `Other` displays the text exactly as calamine read it, `#`
+/// included — not with a second `#` prefixed on top of it.
+#[test]
+fn error_other_displays_the_text_unchanged() {
+    let err = CellError::Other("#WEIRD!".into());
+    assert_eq!(err.to_string(), "#WEIRD!");
+}
+
 #[test]
 fn datetime_iso_maps_with_iso_string() {
     let v = normalize_cell_value(&Data::DateTimeIso("2024-01-01T00:00:00".into()), false);

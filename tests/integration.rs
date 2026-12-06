@@ -1980,6 +1980,67 @@ fn d01_iso_datetime_reachability_identical_values_report_no_change() {
     assert_eq!(diff.summary.values_changed, 0);
 }
 
+// Release 3.7.0: calamine 0.39's new `CellErrorType` kinds, reachability end-to-end --
+
+#[test]
+fn a_spill_error_cell_reads_as_cell_error_spill() {
+    // calamine 0.38 refused `#SPILL!` (the sheet failed to read); 0.39 added it (and seven
+    // siblings) to `CellErrorType`. `rust_xlsxwriter`'s `Formula::set_result`
+    // only recognises the original eight error strings when deciding the
+    // cell's `t="e"` attribute (anything else is written as a plain string
+    // cell), so, as with D-01's `t="d"`, the only way to reach calamine's
+    // real error-cell parsing path with one of the new kinds is to patch the
+    // XML directly.
+    let base = wb_strings(&[(0, 0, "label")]);
+    let with_spill = patch_xlsx_xml(&base, "xl/worksheets/sheet1.xml", |xml| {
+        xml.replacen(
+            "</sheetData>",
+            "<row r=\"2\"><c r=\"A2\" t=\"e\"><v>#SPILL!</v></c></row></sheetData>",
+            1,
+        )
+    });
+
+    let diff = compare_bytes(&base, &with_spill).unwrap();
+    assert_eq!(
+        diff.summary.values_changed, 1,
+        "expected the new #SPILL! cell to be reported changed against the empty base"
+    );
+    let vc = diff.sheets[0].cell_diffs[0].value.as_ref().unwrap();
+    match &vc.new {
+        CellValue::Error(CellError::Spill) => {}
+        other => panic!("expected CellValue::Error(CellError::Spill), got {other:?}"),
+    }
+}
+
+/// RFC-033 §1 (amended for 3.7.0): a value calamine 0.39 doesn't recognise at all — not one of its
+/// own named kinds — reads as `CellError::Other`, holding the file's own text unchanged
+/// (`#` included), and displays the same text back.
+#[test]
+fn an_unrecognized_error_cell_reads_as_cell_error_other() {
+    let base = wb_strings(&[(0, 0, "label")]);
+    let with_unrecognized = patch_xlsx_xml(&base, "xl/worksheets/sheet1.xml", |xml| {
+        xml.replacen(
+            "</sheetData>",
+            "<row r=\"2\"><c r=\"A2\" t=\"e\"><v>#WEIRD!</v></c></row></sheetData>",
+            1,
+        )
+    });
+
+    let diff = compare_bytes(&base, &with_unrecognized).unwrap();
+    assert_eq!(
+        diff.summary.values_changed, 1,
+        "expected the new #WEIRD! cell to be reported changed against the empty base"
+    );
+    let vc = diff.sheets[0].cell_diffs[0].value.as_ref().unwrap();
+    match &vc.new {
+        CellValue::Error(CellError::Other(s)) => {
+            assert_eq!(s, "#WEIRD!");
+            assert_eq!(CellError::Other(s.clone()).to_string(), "#WEIRD!");
+        }
+        other => panic!("expected CellValue::Error(CellError::Other(_)), got {other:?}"),
+    }
+}
+
 // D-01 note: `Data::DurationIso` (the other half of D-01) is produced only by
 // calamine's `.ods` reader (`src/ods.rs`), never by its `.xlsx` cell reader
 // (`src/xlsx/cells_reader.rs`) — confirmed by reading calamine 0.36.1's

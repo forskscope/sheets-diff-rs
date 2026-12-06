@@ -70,10 +70,34 @@ feature-depth = 1
 # holding, this entry stops being justified and goes -- and if the
 # dev-dependency goes, the entry goes with it rather than sitting here
 # covering nothing.
+#
+# ---------------------------------------------------------------------------
+# A second entry, for 3.7.0, assessed per RFC-035 §5.7 (release-3.7.0 handoff
+# 01): RUSTSEC-2026-0543, chrono unmaintained.
+#
+# 1. Trigger: the gate failed -- 3.6.1's own CI was green on 2026-11-02, so
+#    this is new, not something that slipped through.
+# 2. This is an unmaintained notice, not a vulnerability, and RustSec lists
+#    no patched version to bump to.
+# 3. Reachability: only the optional `chrono` feature (and `cli`, which
+#    enables it) pulls `chrono` in at all, via `calamine/chrono`; neither is
+#    a default feature. See the threat model for what this crate calls in
+#    it and on what input.
+# 4. Response: not a bump (none exists) and not a replacement -- swapping
+#    `chrono` for an alternative is its own design decision, out of scope
+#    for a dependency-advisory unit. So: a documented, dated exception.
+#
+# **This entry names a date in its reason, unlike the one above: 2027-03-06.**
+# Nothing in this file or in CI enforces that date today -- as the comment
+# above this section says, an unenforced expiry is a claim, not a property,
+# and this file does not pretend otherwise. The date is here so a reader (or
+# a future CI check, if one is ever added) knows when this was due for
+# re-assessment, not because anything currently stops it from going stale.
 # ---------------------------------------------------------------------------
 [advisories]
 ignore = [
     { id = "RUSTSEC-2026-0317", reason = "Our own advisory, matching our own `= 1.2.0` dev-only pin. Sole consumer is benches/v1_2_comparison.rs, which generates its workbooks in-process -- unreachable from untrusted input, and absent from anything a consumer receives. A bump would defeat the pin's purpose (measuring v1.2). Assessed per RFC-035 §5.7; see the comment above for the three conditions this depends on." },
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained (informational -- not a vulnerability), and RustSec lists no patched version. Only the optional `chrono` feature (and `cli`, which enables it) pulls it in, through `calamine/chrono`; neither is a default feature. Replacing chrono is its own design decision, not this unit's. Assessed per RFC-035 §5.7; documented, temporary exception, expires 2027-03-06 -- re-assess by then; see the threat model for what this crate calls in chrono and on what input." },
 ]
 
 # ---------------------------------------------------------------------------

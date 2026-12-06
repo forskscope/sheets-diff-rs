@@ -56,7 +56,7 @@ no live case today.
 - **`CellNumberFormat` is always `None`.** `calamine::formats` is a private
   module — number-format capture has no data to read.
 - **Charts, images, comments, data validation, and conditional formatting
-  are not comparable at all.** Not exposed by calamine 0.38's public API —
+  are not comparable at all.** Not exposed by calamine 0.39's public API —
   there is no data to compare, upstream or otherwise.
 
 ### Deliberate deferral
@@ -72,7 +72,7 @@ no live case today.
   a second.
 - **`FormatChange` is reserved and empty** (RFC-022) — no cell-
   style comparison exists. This is a deferral and no longer an upstream limit:
-  calamine 0.38 has a cell-style accessor (`Xlsx::worksheet_style`), which
+  calamine 0.39 has a cell-style accessor (`Xlsx::worksheet_style`), which
   earlier releases did not. The *decision* not to build partial style support
   is this project's, not calamine's.
 - **`WorkbookChange` is reserved and permanently empty** (RFC-021).
@@ -81,7 +81,7 @@ no live case today.
   `WorkbookChange` values. `compare_workbook_metadata` always runs
   unconditionally; there is no mode to disable it.
 - **Hyperlinks, merged regions, tables, and pivot tables are not compared,
-  despite calamine 0.38 exposing the data for all four**
+  despite calamine 0.39 exposing the data for all four**
   (`Xlsx::hyperlinks_by_sheet_name`, `Xlsx::merged_regions`,
   `Xlsx::table_by_name`, `Xlsx::pivot_tables`). This crate simply does not
   call those APIs yet — a different cause from the charts/images/comments

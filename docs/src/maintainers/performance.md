@@ -532,11 +532,11 @@ its statistical machinery to say what it needs to say.
 1. **The dependency differs — resolved by construction, not bounded.**
    v1.2.0's manifest pins `calamine = "0"` (unconstrained minor/patch).
    With no lockfile forcing 0.35.0 specifically for it, Cargo's resolver
-   unifies **both** v1.2 and v2 onto the same `calamine 0.38.0` in this
+   unifies **both** v1.2 and v2 onto the same `calamine 0.39.0` in this
    workspace's `Cargo.lock` — confirmed with `cargo tree -i calamine`, not
    assumed:
    ```
-   calamine v0.38.0
+   calamine v0.39.0
    ├── sheets-diff v1.2.0
    │   [dev-dependencies]
    │   └── sheets-diff v2.4.1 (this crate)

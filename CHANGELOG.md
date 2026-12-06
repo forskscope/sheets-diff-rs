@@ -2,6 +2,55 @@
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-06
+
+**Your `cargo audit` or `cargo deny` gate goes green on `RUSTSEC-2026-0628`.** Calamine before 0.39.0 can be made
+to panic or exhaust memory by crafted `.xls`, `.xlsb` and `.ods` files; the defects are in its BIFF, XLSB and ODS
+record parsers. **This is a dependency update, not a fix for a vulnerability in `sheets-diff`, and we cannot claim
+more than this:** `src/` opens workbooks only through `calamine::Xlsx` — it never calls `Xls::new`, `Xlsb::new`,
+`Ods::new` or `open_workbook_auto` — so the record parsers the advisory names are not reachable through this crate,
+as far as a grep of `src/` and the advisory's own text can show. The threat model
+(`docs/src/maintainers/threat-model.md`) records this next to the 3.6.1 `zip` assessment, including what we can
+and can't say about one path this crate's own code does reach: `Xlsx::new`'s encrypted-workbook detection, which
+opens the input as an OLE container but never parses a BIFF/XLSB/ODS record.
+
+**MSRV rises to 1.89.0.** Calamine 0.39 requires it; 2.3.0 raised the MSRV in a minor the same way.
+
+**A workbook with an error value calamine didn't recognise now opens, where 3.6.1 refused it.** Under calamine
+0.38 (3.6.1's own pin), `#SPILL!` — or any other value calamine's parser didn't know — failed to parse at all,
+and the whole sheet came back refused: `ReadSheet { kind: MalformedSheet, .. }`, reported as
+`calamine error: Unsupported cell error value '#SPILL!'`. Calamine 0.39 reads it instead: one of eight newly
+named kinds (`#SPILL!`, `#CALC!`, `#BLOCKED!`, `#UNKNOWN!`, `#FIELD!`, `#CONNECT!`, `#BUSY!`, `#PYTHON!`) reads
+as the matching new `CellError` variant (*Added*, below); anything still unrecognised reads as `CellError::Other`
+instead of failing the sheet (*Changed*, below).
+
+**Some malformed workbooks calamine used to accept are now refused.** Calamine 0.39's own changelog says it "may
+... now reject a file that it parsed previously"; `tests/f133_claim_each_new_sheet_once.rs`'s original fuzzer-found
+fixture is one such file (`ReadSheet { kind: MalformedSheet, .. }`, no panic), and is kept as its own test of that
+refusal. The regression it used to carry (two old sheets claiming the same new sheet on self-comparison) moved to
+a second, hand-built fixture calamine 0.39 still opens.
+
+**If you enable the `chrono` or `cli` feature, your own gate may report `RUSTSEC-2026-0543` (chrono is
+unmaintained; there is no fixed version).** It is a notice, not a vulnerability. Our own `deny.toml` carries a
+documented exception for it until 2027-03-06; the threat model records what this crate calls in `chrono`.
+
+### Added
+
+- **`CellError::Spill`, `Calc`, `Blocked`, `Unknown`, `Field`, `Connect`, `Busy` and `Python`**, each displayed the
+  way Excel writes it (`#SPILL!`, `#CALC!`, and so on), matching calamine's own `Display` for the corresponding
+  `CellErrorType` kind.
+
+### Changed
+
+- **Dependencies:** `calamine` 0.38 → 0.39. New in the lockfile: `cfb` 0.16.0 (MIT), `fnv` 1.0.7 (Apache-2.0/MIT),
+  `uuid` 1.29.3 (Apache-2.0 OR MIT), `web-time` 1.1.0 (MIT OR Apache-2.0) — all within this project's existing
+  license allowlist, nothing added to it.
+- **`rust-version` 1.88.0 → 1.89.0**, and the CI `msrv` job's toolchain pin with it.
+- **`CellError::Other` is now reachable, and displays the file's own text.** Its doc comment no longer says
+  "cannot occur": it occurs for an error value calamine doesn't recognise, and for a kind calamine adds before
+  this crate gives it its own variant. It holds, and displays, the value exactly as calamine read it from the
+  file (`#` included) — not with a second `#` prefixed on top.
+
 ## [3.6.1] - 2026-11-03
 
 **Your `cargo audit` or `cargo deny` gate goes green, and nothing was exploitable through this crate.** Four RustSec

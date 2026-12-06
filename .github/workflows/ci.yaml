@@ -20,7 +20,7 @@ env:
   # Keep in sync with Cargo.toml's `rust-version`. The msrv job asserts this
   # value is actually what gets used, rather than trusting a newer default
   # toolchain to happen to still compile the crate.
-  MSRV: "1.88.0"
+  MSRV: "1.89.0"
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -79,7 +79,7 @@ jobs:
             exit 1
           fi
 
-      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: dtolnay/rust-toolchain@1.89.0
 
       - name: Confirm the resolved toolchain matches the declared MSRV
         run: |
@@ -107,7 +107,7 @@ jobs:
       # M6 Handoff 01 review, F-N: `cargo check` never builds doctests, so
       # docs/'s examples were compiled against stable and never against the
       # declared floor. Additional step, not a replacement -- this job's
-      # purpose (does the crate build at 1.88) stays intact.
+      # purpose (does the crate build at 1.89) stays intact.
       - name: cargo test --doc --all-features at MSRV
         run: cargo test --doc --all-features
 

@@ -21,7 +21,7 @@ before opening a PR:
 | Job | What it checks | Reproduce locally |
 |---|---|---|
 | `test` | Every feature combination builds and tests on Linux and Windows: `--no-default-features`, `--features serde`, `--features chrono`, `--features cli` (`cli` implies `serde` and `chrono`, so it also covers what `--features serde,chrono,cli` would) | `cargo test <flag>` for each combination above |
-| `msrv` | The crate builds at the declared MSRV (`rust-version` in `Cargo.toml`), not just a newer default toolchain: `--all-features` check, doctests, and a minimal `--no-default-features` build | `rustup toolchain install 1.88.0 && rustup run 1.88.0 cargo check --all-features && rustup run 1.88.0 cargo build --no-default-features` |
+| `msrv` | The crate builds at the declared MSRV (`rust-version` in `Cargo.toml`), not just a newer default toolchain: `--all-features` check, doctests, and a minimal `--no-default-features` build | `rustup toolchain install 1.89.0 && rustup run 1.89.0 cargo check --all-features && rustup run 1.89.0 cargo build --no-default-features` |
 | `lint` | Formatting, Clippy and rustdoc are gates, not advice — no `#[allow(...)]` to silence a finding; fix it | `cargo fmt --all --check`, `cargo clippy --all-targets --all-features -- -D warnings` and `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features` |
 | `tree` | The test suite must not rewrite tracked files (the defect Handoff 01 fixed) | `cargo test --features serde,chrono,cli && git status --porcelain` (expect no output) |
 | `deps` | The dependency tree is gated on advisories, bans (no network-capable crates — NF-015), licenses, and sources (`deny.toml`, RFC-035 §5.5) | `cargo install cargo-deny --locked && cargo deny check` |

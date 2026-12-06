@@ -568,6 +568,6 @@ A guide that only lists breaks reads as though everything moved. It did not:
   `location.sheet_name` on the diagnostics listed above. No field or variant name outside the
   removals was renamed.
 - **The CLI's exit codes are unchanged** for every input class, including under `--format json`.
-- **The minimum supported Rust version is still 1.88.**
+- **The minimum supported Rust version is still 1.89.**
 - **Field assignment still works** on every options struct, and `Default` is unchanged for all of
   them.

@@ -282,11 +282,13 @@ fn documentation_guard_no_diagnostic_is_attributed_to_the_three_unused_stages() 
     }
 }
 
-/// `CellValue::Integer`, `::Duration`, `::Unsupported` and `CellError::Other` cannot arrive
-/// through any `.xlsx` this crate accepts (M4 unit 01; `Other` is a forward-compatible
-/// catch-all for an Excel error string we do not recognise).
+/// `CellValue::Integer`, `::Duration` and `::Unsupported` cannot arrive through any `.xlsx`
+/// this crate accepts (M4 unit 01). `CellError::Other` used to be a fourth. Since 3.7.0 it is
+/// reachable: calamine 0.39 reads an error value it doesn't recognise as
+/// `Other` instead of failing the sheet (see `an_unrecognized_error_cell_reads_as_cell_error_other`
+/// in `tests/integration.rs`), so it no longer belongs in this guard.
 #[test]
-fn documentation_guard_no_cell_value_is_one_of_the_four_unreachable_shapes() {
+fn documentation_guard_no_cell_value_is_one_of_the_three_unreachable_shapes() {
     let mut all: Vec<WorkbookDiff> = corpus().into_iter().map(|(_, d)| d).collect();
     all.extend(synthetic().into_iter().map(|(_, d)| d));
     for d in &all {
@@ -297,10 +299,6 @@ fn documentation_guard_no_cell_value_is_one_of_the_four_unreachable_shapes() {
                     CellValue::Integer(_) | CellValue::Duration(_) | CellValue::Unsupported { .. }
                 ),
                 "an unreachable CellValue shape arrived: {v:?}"
-            );
-            assert!(
-                !matches!(v, CellValue::Error(CellError::Other(_))),
-                "CellError::Other arrived: {v:?}"
             );
         }
     }

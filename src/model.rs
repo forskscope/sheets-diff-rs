@@ -248,11 +248,26 @@ pub enum CellError {
     Ref,
     Value,
     GettingData,
-    /// Cannot occur: the conversion from calamine's `CellErrorType` is an exhaustive match
-    /// over its eight kinds, each of which has its own variant above, and nothing else in
-    /// this crate constructs it. A match arm on this variant is unreachable today; it is
-    /// retained as a forward-compatible catch-all for an Excel error string this crate does
-    /// not yet recognise, not as a live case.
+    /// Spill range is blocked (`#SPILL!`). calamine 0.39.
+    Spill,
+    /// Calculation error (`#CALC!`). calamine 0.39.
+    Calc,
+    /// Blocked access error (`#BLOCKED!`). calamine 0.39.
+    Blocked,
+    /// Unknown error (`#UNKNOWN!`). calamine 0.39.
+    Unknown,
+    /// Invalid field error (`#FIELD!`). calamine 0.39.
+    Field,
+    /// Connection error (`#CONNECT!`). calamine 0.39.
+    Connect,
+    /// Busy calculating error (`#BUSY!`). calamine 0.39.
+    Busy,
+    /// Python error (`#PYTHON!`). calamine 0.39.
+    Python,
+    /// Holds the value exactly as calamine read it from the file (`#` included), for an error
+    /// value calamine's `CellErrorType` doesn't recognise, and — since that enum is
+    /// `#[non_exhaustive]` — for a kind calamine adds before this crate gives it its own
+    /// variant above.
     Other(String),
 }
 
@@ -267,7 +282,15 @@ impl fmt::Display for CellError {
             CellError::Ref => f.write_str("#REF!"),
             CellError::Value => f.write_str("#VALUE!"),
             CellError::GettingData => f.write_str("#GETTING_DATA"),
-            CellError::Other(s) => write!(f, "#{s}"),
+            CellError::Spill => f.write_str("#SPILL!"),
+            CellError::Calc => f.write_str("#CALC!"),
+            CellError::Blocked => f.write_str("#BLOCKED!"),
+            CellError::Unknown => f.write_str("#UNKNOWN!"),
+            CellError::Field => f.write_str("#FIELD!"),
+            CellError::Connect => f.write_str("#CONNECT!"),
+            CellError::Busy => f.write_str("#BUSY!"),
+            CellError::Python => f.write_str("#PYTHON!"),
+            CellError::Other(s) => f.write_str(s),
         }
     }
 }
